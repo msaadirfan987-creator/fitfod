@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 
 export interface ExpertCardItem {
@@ -68,6 +68,10 @@ export function ExpertPhoto({
   initialsClassName = "text-4xl font-black tracking-tight text-[#174B38]",
 }: ExpertPhotoProps) {
   const [hasError, setHasError] = useState(false);
+
+  useEffect(() => {
+    setHasError(false);
+  }, [imageUrl]);
 
   if (!imageUrl || hasError) {
     return (
