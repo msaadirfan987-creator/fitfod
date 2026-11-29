@@ -154,7 +154,7 @@ export default function Home() {
             <a className="nav-link" href="/">Home</a>
             <a className="nav-link" href="/experts">Experts</a>
             <a className="nav-link" href="/categories">Categories</a>
-            <a className="nav-link" href="#about">About</a>
+           <a className="nav-link" href="/about">About</a>
             <a className="nav-link" href="#contact">Contact</a>
           </nav>
 
