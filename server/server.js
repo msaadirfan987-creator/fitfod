@@ -1,36 +1,70 @@
 import 'dotenv/config';
 import express from 'express';
-import cors from 'cors';
 import categoryRoutes from './routes/categoryRoutes.js';
 import expertRoutes from './routes/expertRoutes.js';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
-const rawClientUrl = process.env.CLIENT_URL || 'http://localhost:3000';
-const allowedOrigins = rawClientUrl
-  .split(',')
-  .map((origin) => origin.trim().replace(/\/$/, ''))
+
+const DEFAULT_ALLOWED_ORIGINS = [
+  'http://localhost:3000',
+  'http://127.0.0.1:3000',
+];
+const ALLOWED_METHODS = 'GET, POST, PUT, PATCH, DELETE, OPTIONS';
+const ALLOWED_HEADERS = 'Content-Type, Authorization';
+
+function normalizeOrigin(value) {
+  return value.trim().replace(/\/$/, '');
+}
+
+const envOrigins = [process.env.CLIENT_URL, process.env.ALLOWED_ORIGINS]
+  .filter(Boolean)
+  .flatMap((value) => value.split(','))
+  .map(normalizeOrigin)
   .filter(Boolean);
 
-const corsOptions = {
-  origin(origin, callback) {
-    if (!origin || allowedOrigins.includes('*')) {
-      return callback(null, true);
-    }
-    const normalized = origin.replace(/\/$/, '');
-    if (allowedOrigins.includes(normalized)) {
-      return callback(null, true);
-    }
-    if (process.env.VERCEL && /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(normalized)) {
-      return callback(null, true);
-    }
-    return callback(new Error(`CORS blocked for origin: ${origin}`));
-  },
-  credentials: true,
-};
+const allowedOrigins = Array.from(
+  new Set([...DEFAULT_ALLOWED_ORIGINS, ...envOrigins])
+);
 
-app.options('*', cors(corsOptions));
-app.use(cors(corsOptions));
+function isOriginAllowed(origin) {
+  if (!origin) return true;
+  if (allowedOrigins.includes('*')) return true;
+  const normalized = normalizeOrigin(origin);
+  if (allowedOrigins.includes(normalized)) return true;
+  if (/^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(normalized)) {
+    return true;
+  }
+  return false;
+}
+
+function handleCors(req, res, next) {
+  const origin = req.headers.origin;
+  res.setHeader('Vary', 'Origin');
+
+  if (!isOriginAllowed(origin)) {
+    return res.status(403).json({
+      error: `CORS blocked for origin: ${origin}`,
+    });
+  }
+
+  if (origin) {
+    res.setHeader('Access-Control-Allow-Origin', normalizeOrigin(origin));
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+  }
+  res.setHeader('Access-Control-Allow-Methods', ALLOWED_METHODS);
+  res.setHeader('Access-Control-Allow-Headers', ALLOWED_HEADERS);
+  res.setHeader('Access-Control-Max-Age', '86400');
+
+  if (req.method === 'OPTIONS') {
+    return res.status(204).end();
+  }
+
+  return next();
+}
+
+app.use(handleCors);
+app.options('*', handleCors);
 app.use(express.json());
 
 app.get('/api/health', (req, res) => {

@@ -47,24 +47,54 @@ async function request<T>(path: string, signal?: AbortSignal): Promise<T> {
     if ((err as Error).name === "AbortError") {
       throw err;
     }
-    throw new Error(
-      `Failed to connect to API (${url}): ${
-        err instanceof Error ? err.message : "Network error"
-      }`
+    const detail = err instanceof Error ? err.message : "Network error";
+    const origin =
+      typeof window !== "undefined" ? window.location.origin : "server";
+    const errorName = err instanceof Error ? err.name : typeof err;
+    console.warn(
+      `[API] Network/CORS error fetching ${url} (origin: ${origin}) — ${errorName}: ${detail}. ` +
+        "If the API URL works directly in the browser, this usually means CORS blocked the request (missing Access-Control-Allow-Origin or failed OPTIONS preflight). Check the DevTools Network tab for the OPTIONS/GET status.",
+      { url, origin, errorName, errorMessage: detail }
     );
+    throw new Error(`Failed to connect to API (${url}): ${detail}`);
   }
 
   if (!response.ok) {
-    let message = `Request failed with status ${response.status}`;
+    const statusLabel = `${response.status}${
+      response.statusText ? ` ${response.statusText}` : ""
+    }`;
+    let detail = `Request failed with status ${statusLabel}`;
+    let rawBody: unknown = null;
+
     try {
-      const body = await response.json();
-      if (body && typeof body.error === "string") {
-        message = body.error;
+      const text = await response.text();
+      if (text) {
+        try {
+          const parsed = JSON.parse(text);
+          rawBody = parsed;
+          if (parsed && typeof parsed.error === "string") {
+            detail = parsed.error;
+          }
+        } catch {
+          rawBody = text;
+          detail = text.slice(0, 200);
+        }
       }
     } catch {
-      // Ignore JSON parse errors on error responses.
+      // Ignore body read failures on error responses.
     }
-    throw new Error(message);
+
+    console.warn(
+      `[API] HTTP ${statusLabel} from ${url}: ${detail}`,
+      {
+        url,
+        status: response.status,
+        statusText: response.statusText,
+        body: rawBody,
+      }
+    );
+
+    throw new Error(`API error (${statusLabel}): ${detail}`);
   }
 
   return response.json() as Promise<T>;
