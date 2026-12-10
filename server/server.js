@@ -48,6 +48,23 @@ function sendApiInfo(req, res) {
 app.get('/', sendApiInfo);
 app.get('/api', sendApiInfo);
 
+function sendApiInfo(req, res) {
+  res.json({
+    status: 'ok',
+    message: 'FitPod API is running',
+    endpoints: [
+      '/api/health',
+      '/api/categories',
+      '/api/experts',
+      '/api/experts?category=<slug>',
+      '/api/experts/:slug',
+    ],
+  });
+}
+
+app.get('/', sendApiInfo);
+app.get('/api', sendApiInfo);
+
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok' });
 });
