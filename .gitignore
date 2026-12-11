@@ -1,8 +1,11 @@
-node_modules
-.next
-out
-.env*
+node_modules/
+.next/
+out/
+.env
+.env.*
 !.env.example
 !server/.env.example
-.DS_Store
+!fitfod/.env.example
+!fitfod/server/.env.example
 *.tsbuildinfo
+.DS_Store
