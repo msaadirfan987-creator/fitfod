@@ -1,39 +1,34 @@
 import 'dotenv/config';
 import express from 'express';
-import cors from 'cors';
 import categoryRoutes from './routes/categoryRoutes.js';
 import expertRoutes from './routes/expertRoutes.js';
 
 const app = express();
+const allowedOrigins = new Set([
+  'https://www.fitnessxpod.com',
+  'https://fitnessxpod.com',
+  'http://localhost:3000',
+]);
+
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+
+  if (origin && allowedOrigins.has(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+  }
+
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+
+  if (req.method === 'OPTIONS') {
+    return res.status(204).end();
+  }
+
+  return next();
+});
+
 const PORT = process.env.PORT || 5000;
-const rawClientUrl = process.env.CLIENT_URL || 'http://localhost:3000';
-const allowedOrigins = rawClientUrl
-  .split(',')
-  .map((origin) => origin.trim().replace(/\/$/, ''))
-  .filter(Boolean);
-
-const corsOptions = {
-  origin(origin, callback) {
-    if (!origin || allowedOrigins.includes('*')) {
-      return callback(null, true);
-    }
-
-    const normalized = origin.replace(/\/$/, '');
-    if (allowedOrigins.includes(normalized)) {
-      return callback(null, true);
-    }
-
-    if (process.env.VERCEL && /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(normalized)) {
-      return callback(null, true);
-    }
-
-    return callback(new Error(`CORS blocked for origin: ${origin}`));
-  },
-  credentials: true,
-};
-
-app.options('*', cors(corsOptions));
-app.use(cors(corsOptions));
 app.use(express.json());
 
 function sendApiInfo(req, res) {
