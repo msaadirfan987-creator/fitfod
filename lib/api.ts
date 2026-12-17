@@ -26,13 +26,12 @@ export interface ApiExpert {
   } | null;
 }
 
+const DEFAULT_API_URL = "https://server-seven-xi-62.vercel.app";
+
 function getApiBaseUrl(): string {
-  const raw = (process.env.NEXT_PUBLIC_API_URL || "").trim().replace(/\/$/, "");
-  if (!raw) {
-    throw new Error(
-      "Missing NEXT_PUBLIC_API_URL environment variable"
-    );
-  }
+  const raw = (process.env.NEXT_PUBLIC_API_URL || DEFAULT_API_URL)
+    .trim()
+    .replace(/\/$/, "");
   return /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
 }
 
